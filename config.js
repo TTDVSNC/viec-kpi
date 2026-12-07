@@ -1,2 +1,2 @@
-// Dán link ứng dụng web Apps Script (kết thúc bằng /exec) vào giữa hai dấu ngoặc kép bên dưới
-window.API_URL = "";
+// Link máy chủ Apps Script của Trung tâm
+window.API_URL = "https://script.google.com/macros/s/AKfycbxiPLcCczqlUDVJPZZxzmysDgxi_gqsyPBbBWeGee9Pbg4nvSobMF1-GMBt434scpbb/exec";
