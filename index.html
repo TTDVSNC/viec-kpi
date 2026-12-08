@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <script src="config.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
-<script>window.APP_VER='20261208-010738';addEventListener('load',()=>{const chk=()=>fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APP_VER='([0-9-]+)'/);if(m&&m[1]!==APP_VER&&!document.getElementById('upd')){const b=document.createElement('button');b.id='upd';b.textContent='Có bản cập nhật mới – bấm để tải lại';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:99;background:#f2b705;color:#1d1a18;border:0;border-radius:99px;padding:12px 20px;font:600 16px system-ui;box-shadow:0 4px 16px rgba(0,0,0,.25)';b.onclick=()=>location.reload();document.body.appendChild(b)}}).catch(()=>{});chk();setInterval(chk,15*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})</script>
+<script>window.APP_VER='20261208-011733';addEventListener('load',()=>{const chk=()=>fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APP_VER='([0-9-]+)'/);if(m&&m[1]!==APP_VER&&!document.getElementById('upd')){const b=document.createElement('button');b.id='upd';b.textContent='Có bản cập nhật mới – bấm để tải lại';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:99;background:#f2b705;color:#1d1a18;border:0;border-radius:99px;padding:12px 20px;font:600 16px system-ui;box-shadow:0 4px 16px rgba(0,0,0,.25)';b.onclick=()=>location.reload();document.body.appendChild(b)}}).catch(()=>{});chk();setInterval(chk,15*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -149,6 +149,14 @@ const isGD=()=>S.staff.find(s=>s.id===me)?.role==='gd';const isPGD=()=>S.staff.f
 const hasPGD=()=>AS().some(s=>s.role==='pgd');
 
 let mode=null,REV=null,AIS=null,aiTimer=null;
+const libs={};const napLib=(k,u)=>libs[k]||(libs[k]=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=u;sc.onload=ok;sc.onerror=()=>{delete libs[k];no(new Error('Không tải được bộ đọc tệp, kiểm tra mạng rồi thử lại.'))};document.head.appendChild(sc)}));
+const rd=(f,how)=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('Không đọc được tệp '+f.name));r[how](f)});
+const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>no(new Error('Không đọc được tệp '+f.name));r.readAsDataURL(f)});
+async function docTep(f){const n=f.name.toLowerCase();
+ if(/\.docx$/.test(n)){await napLib('mammoth','https://cdn.jsdelivr.net/npm/mammoth@1.13.1/mammoth.browser.min.js');const r=await mammoth.extractRawText({arrayBuffer:await rd(f,'readAsArrayBuffer')});if(r.value.trim())return{name:f.name,text:r.value.trim()}}
+ else if(/\.(xlsx|xls|ods)$/.test(n)){await napLib('xlsx','https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');const wb=XLSX.read(await rd(f,'readAsArrayBuffer'),{type:'array'});return{name:f.name,text:wb.SheetNames.map(sn=>'Trang '+sn+':\n'+XLSX.utils.sheet_to_csv(wb.Sheets[sn])).join('\n\n')}}
+ else if(/\.(txt|csv|md|html?)$/.test(n)||/^text\//.test(f.type))return{name:f.name,text:await rd(f,'readAsText')};
+ return{name:f.name,mime:f.type||'',data:await b64(f)}}
 const sOpt=v=>AS().map(s=>`<option value="${s.id}" ${s.id===v?'selected':''}>${esc(s.name)}</option>`).join('');
 const wOpt=v=>[1,2,3].map(n=>`<option value="${n}" ${+v===n?'selected':''}>${n}</option>`).join('');
 const kOpt=v=>[['tx','Thường xuyên'],['dx','Đột xuất']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('');
@@ -270,6 +278,7 @@ function vNs(){
  ${S.staff.map(s=>`<tr><td><input data-st="${s.id}" data-k="name" value="${esc(s.name)}" ${d} aria-label="Họ tên"></td><td><select data-st="${s.id}" data-k="role" ${d} aria-label="Chức vụ">${Object.entries(ROLE).map(([k,l])=>`<option value="${k}" ${k===s.role?'selected':''}>${l}</option>`).join('')}</select></td><td><input data-st="${s.id}" data-k="pos" value="${esc(s.pos)}" ${d} aria-label="Lĩnh vực"></td>${g?`<td><input type="email" data-st="${s.id}" data-k="email" value="${esc(s.email)}" aria-label="Email"></td>`:''}<td><input type="checkbox" data-st="${s.id}" data-k="active" ${s.active!==false?'checked':''} ${d} style="min-height:auto;width:22px;height:22px" aria-label="Đang làm việc"></td>${g?`<td>${s.locked?'<span class="badge late">Đã khóa</span> ':''}<button class="btn" data-a="pin" data-id="${s.id}">Cấp PIN mới</button></td>`:''}</tr>`).join('')}</tbody></table></div>
  ${g?`<p><button class="btn p" data-a="addst">+ Thêm người</button></p>
  <div class="panel"><h3 style="margin-top:0">Cài đặt AI (đọc công văn)</h3><p class="note">${S.aiOn?'Đã có khóa Gemini. Muốn đổi khóa thì dán khóa mới và bấm Lưu.':'Chưa có khóa. Lấy khóa miễn phí tại aistudio.google.com/apikey (xem hướng dẫn), dán vào đây.'}</p>
+ ${S.aiOn?'<p><button class="btn" data-a="aitest">Kiểm tra AI</button> <span class="meta">Gửi thử một đoạn văn ngắn để xem AI có chạy không và mất bao lâu.</span></p>':''}
  <input type="password" id="gk" placeholder="Dán khóa Gemini (bắt đầu bằng AIza...)" style="width:min(100%,420px)" autocomplete="off"> <button class="btn p" data-a="savekey">Lưu khóa</button></div>`:''}
  <p class="note">Cách tính theo chức vụ: Giám đốc và Phó Giám đốc dùng công thức quản lý (Điều 7); viên chức và người hợp đồng trong chỉ tiêu dùng công thức Điều 6 và cùng một nhóm khi tính tỷ lệ xuất sắc.</p>`}
 function vQc(){return`<div class="rules"><h2>Quy tắc chấm điểm app đang dùng</h2><p class="note">Rút từ Quy chế theo dõi, đánh giá, xếp loại chất lượng viên chức của Trung tâm.</p>
@@ -327,13 +336,14 @@ app.addEventListener('click',e=>{
   AIS={busy:true,msg:'AI đang đọc công văn... 0 giây'};render();
   aiTimer=setInterval(()=>{const el=$('#aist');if(el)el.textContent='AI đang đọc công văn... '+Math.round((Date.now()-t0)/1000)+' giây (thường mất 10–60 giây, khi Google bận có thể lâu hơn)'},1000);
   const het=new Promise((_,no)=>setTimeout(()=>no(new Error('Quá 5 phút chưa có kết quả. Có thể mạng chậm hoặc máy chủ Google đang bận, vui lòng thử lại.')),300000));
-  Promise.race([Promise.all(fs.map(f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok({name:f.name,mime:f.type||'',data:String(r.result).split(',')[1]});r.onerror=()=>no(new Error('Không đọc được tệp '+f.name+' trên máy'));r.readAsDataURL(f)})))
-   .then(files=>call('api',AUTH,'ai',{file:{files,text:tx}})),het])
+  Promise.race([Promise.all(fs.map(docTep)).then(ds=>{const files=ds.filter(x=>x.data),txt=ds.filter(x=>x.text).map(x=>'Nội dung tệp '+x.name+':\n'+x.text).concat(tx?[tx]:[]).join('\n\n');
+    return call('api',AUTH,'ai',{file:{files,text:txt}})}),het])
    .then(st=>{sync(st);const it=(st.ai||[]).map(fixItem).filter(x=>x.title);if(!it.length)return done('AI đã đọc xong nhưng không thấy nhiệm vụ nào giao cho Trung tâm trong văn bản. Anh/chị thử dán nội dung chính vào ô trên, hoặc tải bản PDF của công văn.',true);
     clearInterval(aiTimer);AIS=null;REV=it;toast('AI đã tách được '+it.length+' việc');render()})
    .catch(e=>{if(expired(e))return logout(e.message);done('Chưa đọc được: '+String(e.message||'lỗi không rõ').replace(/[.\s]*$/,'.')+' Nếu lỗi lặp lại, chụp màn hình dòng này gửi hỗ trợ.',true)});return}
  if(a==='giaoall'){const it=REV.filter(r=>r.on);if(!it.length)return toast('Chưa chọn việc nào');const bad=it.find(r=>!r.title||!r.to||!r.due);if(bad)return toast('Việc "'+(bad.title||'(chưa có tên)')+'" còn thiếu người làm hoặc hạn',5000);
   REV=null;mode=null;return act('addmany',{items:it.map(({on,...r})=>r)},'Đã giao '+it.length+' việc và gửi email')}
+ if(a==='aitest'){toast('Đang kiểm tra AI...',120000);return call('api',AUTH,'aitest',{}).then(st=>{sync(st);toast('AI hoạt động tốt: trả lời sau '+st.aitest.giay+' giây, tách được '+st.aitest.viec+' việc.',8000)}).catch(e=>toast('AI lỗi: '+e.message,15000))}
  if(a==='savekey'){const k=$('#gk').value.trim();if(!k)return toast('Hãy dán khóa');return act('setkey',{key:k},'Đã lưu khóa Gemini')}
  if(a==='pin')return act('resetpin',{id:b.dataset.id});
  if(a==='addst')return act('staff',{id:''},'Đã thêm người, hãy sửa tên và email');
