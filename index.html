@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <script src="config.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
-<script>window.APP_VER='20261208-005009';addEventListener('load',()=>{const chk=()=>fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APP_VER='([0-9-]+)'/);if(m&&m[1]!==APP_VER&&!document.getElementById('upd')){const b=document.createElement('button');b.id='upd';b.textContent='Có bản cập nhật mới – bấm để tải lại';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:99;background:#f2b705;color:#1d1a18;border:0;border-radius:99px;padding:12px 20px;font:600 16px system-ui;box-shadow:0 4px 16px rgba(0,0,0,.25)';b.onclick=()=>location.reload();document.body.appendChild(b)}}).catch(()=>{});chk();setInterval(chk,15*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})</script>
+<script>window.APP_VER='20261208-010738';addEventListener('load',()=>{const chk=()=>fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APP_VER='([0-9-]+)'/);if(m&&m[1]!==APP_VER&&!document.getElementById('upd')){const b=document.createElement('button');b.id='upd';b.textContent='Có bản cập nhật mới – bấm để tải lại';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:99;background:#f2b705;color:#1d1a18;border:0;border-radius:99px;padding:12px 20px;font:600 16px system-ui;box-shadow:0 4px 16px rgba(0,0,0,.25)';b.onclick=()=>location.reload();document.body.appendChild(b)}}).catch(()=>{});chk();setInterval(chk,15*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -110,7 +110,7 @@ let S={staff:[],tasks:[],diem:{},cd:{},gen:{},prop:{},mgr:{}};
 const AS=()=>S.staff.filter(s=>s.active!==false);
 const nm=id=>S.staff.find(s=>s.id===id)?.name||'';
 const kyOf=d=>{const[y,m]=d.split('-').map(Number);return y+'-Q'+(Math.floor((m-1)/3)+1)};
-function sync(st){S=st;TODAY=st.today||TODAY;me=st.me;const D=S.diem[KY]||{};S.gen=D.gen||{};S.prop=D.prop||{};S.mgr=D.mgr||{};S.xs=S.cd['xs-'+KY.slice(0,4)]==='TRUE';$('#qlabel').textContent=kyLabel(KY)}
+function sync(st){if(st.ai===undefined)try{localStorage.setItem('kpi-cache',JSON.stringify(st))}catch(e){}S=st;TODAY=st.today||TODAY;me=st.me;const D=S.diem[KY]||{};S.gen=D.gen||{};S.prop=D.prop||{};S.mgr=D.mgr||{};S.xs=S.cd['xs-'+KY.slice(0,4)]==='TRUE';$('#qlabel').textContent=kyLabel(KY)}
 let me='',view='viec',filt='all',sel=null;
 
 const CRIT=[['c1','1. Phẩm chất chính trị, đạo đức, kỷ luật (1a–1k)',10,'Trừ 0,25đ/lần đi muộn, về sớm; 0đ ý 1g nếu từ chối nhiệm vụ'],
@@ -148,7 +148,7 @@ const ST={doing:'Đang làm',submitted:'Chờ Giám đốc duyệt',done:'Đã d
 const isGD=()=>S.staff.find(s=>s.id===me)?.role==='gd';const isPGD=()=>S.staff.find(s=>s.id===me)?.role==='pgd';
 const hasPGD=()=>AS().some(s=>s.role==='pgd');
 
-let mode=null,REV=null;
+let mode=null,REV=null,AIS=null,aiTimer=null;
 const sOpt=v=>AS().map(s=>`<option value="${s.id}" ${s.id===v?'selected':''}>${esc(s.name)}</option>`).join('');
 const wOpt=v=>[1,2,3].map(n=>`<option value="${n}" ${+v===n?'selected':''}>${n}</option>`).join('');
 const kOpt=v=>[['tx','Thường xuyên'],['dx','Đột xuất']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('');
@@ -169,7 +169,7 @@ function giaoPanel(){
  <p class="note">Tải lên công văn: PDF, ảnh chụp, Word (.doc, .docx), Excel (.xls, .xlsx), PowerPoint hoặc .txt (chọn được nhiều tệp), và/hoặc dán nội dung vào ô bên dưới. AI sẽ đọc và tách thành các việc, gợi ý người làm, hạn, trọng số và minh chứng. Anh/chị xem lại, sửa rồi mới giao.</p>
  <input type="file" id="cv" multiple accept=".pdf,image/*,.doc,.docx,.rtf,.odt,.xls,.xlsx,.ods,.ppt,.pptx,.odp,.txt,.csv,.md,.htm,.html">
  <textarea id="cvt" rows="5" style="width:100%;margin-top:10px" placeholder="Hoặc dán nội dung công văn, tin nhắn Zalo, email chỉ đạo... vào đây"></textarea>
- <p><button class="btn p" data-a="airead">Đọc công văn</button></p></div>`;
+ <p><button class="btn p" data-a="airead" ${AIS?.busy?'disabled':''}>Đọc công văn</button></p>${AIS?`<p id="aist" class="${AIS.err?'late':'note'}" role="status" style="font-size:16px">${esc(AIS.msg)}</p>`:''}</div>`;
  if(mode==='bulk')h+=`<div class="panel"><p class="note">Dán bảng từ Excel hoặc Word, mỗi dòng một việc, các cột theo thứ tự: <b>Tên việc | Người làm | Hạn (ngày/tháng/năm) | Trọng số | Yêu cầu</b>. Chỉ cột Tên việc là bắt buộc.</p>
  <textarea id="bulk" rows="8" style="width:100%" placeholder="Treo băng rôn Tết	Nguyễn Tiến Dũng	20/12/2026	1	Ảnh chụp tại hiện trường"></textarea><p><button class="btn p" data-a="bulkread">Đọc bảng</button></p></div>`;
  if(mode==='dk'){const L=S.dinhky||[];
@@ -291,7 +291,7 @@ let AUTH=null;try{AUTH=JSON.parse(localStorage.getItem('kpi-auth'))}catch(e){}
 const call=(fn,...a)=>window.google?.script?.run?new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a))
  :fetch(window.API_URL,{method:'POST',body:JSON.stringify({fn,args:a})}).then(r=>r.json()).then(j=>j.ok?j.data:Promise.reject(new Error(j.error)),()=>Promise.reject(new Error('Không kết nối được máy chủ, hãy thử lại')));
 const expired=e=>/Phiên đăng nhập/.test(e?.message||'');
-function logout(msg){AUTH=null;try{localStorage.removeItem('kpi-auth')}catch(e){}$('#usr').innerHTML='';loginView(msg)}
+function logout(msg){AUTH=null;try{localStorage.removeItem('kpi-auth');localStorage.removeItem('kpi-cache')}catch(e){}$('#usr').innerHTML='';loginView(msg)}
 function act(a,d,msg){toast('Đang lưu...',20000);call('api',AUTH,a,d).then(st=>{sync(st);st.newPin?toast('PIN mới của '+nm(st.newPin.id)+': '+st.newPin.pin+' (đã gửi vào email người đó)',15000):toast(msg||'Đã lưu');render()}).catch(e=>{toast(expired(e)?'':(e.message||'Lỗi, thử lại sau'),4000);expired(e)?logout(e.message):render()})}
 function showApp(){$('#nav').hidden=false;const u=S.staff.find(x=>x.id===me);$('#usr').innerHTML=`<span>${esc(u?.name)}</span> <button class="btn" id="cp" style="background:none;color:#fff;border:1px solid #fff;margin-left:8px">Đổi PIN</button> <button class="btn" id="out" style="background:#fff;color:#a3171c;border:0;margin-left:4px">Đăng xuất</button>`;$('#cp').onclick=pinView;$('#out').onclick=()=>logout();render()}
 function pinView(){
@@ -304,7 +304,10 @@ function loginView(err){$('#nav').hidden=true;
  app.innerHTML=`<form class="panel form" id="lg" style="max-width:420px;margin:32px auto"><h2 class="wide">Đăng nhập</h2><label class="wide">Email<input name="email" type="email" required autocomplete="username"></label><label class="wide">Mã PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="current-password" placeholder="6 số"></label>${err?`<p class="wide late">${esc(err)}</p>`:''}<div class="wide"><button class="btn p">Đăng nhập</button></div><p class="wide note">Mã PIN 6 số do Giám đốc cấp. Nhập sai 5 lần tài khoản sẽ bị khóa.</p></form>`;
  $('#lg').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));login({email:d.email.trim(),pin:d.pin.trim()})}}
 function login(a){if(!window.google?.script&&!/^https:\/\//.test(window.API_URL||''))return loginView('Chưa điền link máy chủ vào tệp config.js');app.innerHTML='<p class="note">Đang tải dữ liệu...</p>';call('dangNhap',a).then(st=>{AUTH=st.token?{email:a.email,token:st.token}:a;try{localStorage.setItem('kpi-auth',JSON.stringify(AUTH))}catch(e){}sync(st);showApp()}).catch(e=>loginView(e.message))}
-function resume(){app.innerHTML='<p class="note">Đang tải dữ liệu...</p>';call('api',AUTH,'ping',{}).then(st=>{sync(st);showApp()}).catch(e=>expired(e)?logout(e.message):loginView(e.message))}
+function resume(){let c=null;try{c=JSON.parse(localStorage.getItem('kpi-cache'))}catch(e){}
+ if(c&&c.me){sync(c);showApp()}else app.innerHTML='<p class="note">Đang tải dữ liệu...</p>';
+ call('api',AUTH,'ping',{}).then(st=>{const first=!(c&&c.me);sync(st);if(first)showApp();else if(!mode&&!REV&&!$('#det')&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))render()})
+  .catch(e=>expired(e)?logout(e.message):(c&&c.me)?toast('Không cập nhật được dữ liệu mới: '+e.message,5000):loginView(e.message))}
 $('#nav').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v){view=v;render()}};
 const byId=id=>S.tasks.find(t=>t.id===id);
 app.addEventListener('click',e=>{
@@ -312,7 +315,7 @@ app.addEventListener('click',e=>{
  if(b.dataset.f){filt=b.dataset.f;return render()}
  if(b.dataset.sel){sel=b.dataset.sel;render();$('#det')?.scrollIntoView({behavior:'smooth',block:'start'});return}
  const a=b.dataset.a,t=byId(b.dataset.id);
- if(a==='mode'){mode=mode===b.dataset.m?null:b.dataset.m;REV=null;return render()}
+ if(a==='mode'){mode=mode===b.dataset.m?null:b.dataset.m;REV=null;AIS=null;clearInterval(aiTimer);return render()}
  if(a==='huyrev'){REV=null;return render()}
  if(a==='delmau'){const v=$('#mau').value;return v&&act('maudel',{id:v},'Đã xóa mẫu')}
  if(a==='dkdel')return act('dkdel',{id:b.dataset.id},'Đã xóa việc định kỳ');
@@ -320,9 +323,15 @@ app.addEventListener('click',e=>{
   REV=rows.map(c=>fixItem({title:c[0],to:c[1],due:c[2],w:c[3],req:c[4]}));return render()}
  if(a==='airead'){const fs=[...$('#cv').files],tx=$('#cvt').value.trim();if(!fs.length&&!tx)return toast('Hãy chọn tệp hoặc dán nội dung công văn');
   if(fs.reduce((a,f)=>a+f.size,0)>20*1024*1024)return toast('Tổng dung lượng tối đa 20 MB',4000);
-  toast('AI đang đọc công văn, chờ khoảng 10–60 giây...',120000);
-  Promise.all(fs.map(f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok({name:f.name,mime:f.type||'',data:String(r.result).split(',')[1]});r.onerror=no;r.readAsDataURL(f)})))
-   .then(files=>call('api',AUTH,'ai',{file:{files,text:tx}})).then(st=>{sync(st);const it=(st.ai||[]).map(fixItem);if(!it.length){toast('AI không tìm thấy việc nào trong công văn',5000);return render()}REV=it;toast('AI đã tách được '+it.length+' việc');render()}).catch(e=>{toast(e.message||'Lỗi đọc tệp',8000);if(expired(e))logout(e.message)});return}
+  const t0=Date.now(),done=(msg,err)=>{clearInterval(aiTimer);AIS={msg,err};render()};
+  AIS={busy:true,msg:'AI đang đọc công văn... 0 giây'};render();
+  aiTimer=setInterval(()=>{const el=$('#aist');if(el)el.textContent='AI đang đọc công văn... '+Math.round((Date.now()-t0)/1000)+' giây (thường mất 10–60 giây, khi Google bận có thể lâu hơn)'},1000);
+  const het=new Promise((_,no)=>setTimeout(()=>no(new Error('Quá 5 phút chưa có kết quả. Có thể mạng chậm hoặc máy chủ Google đang bận, vui lòng thử lại.')),300000));
+  Promise.race([Promise.all(fs.map(f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok({name:f.name,mime:f.type||'',data:String(r.result).split(',')[1]});r.onerror=()=>no(new Error('Không đọc được tệp '+f.name+' trên máy'));r.readAsDataURL(f)})))
+   .then(files=>call('api',AUTH,'ai',{file:{files,text:tx}})),het])
+   .then(st=>{sync(st);const it=(st.ai||[]).map(fixItem).filter(x=>x.title);if(!it.length)return done('AI đã đọc xong nhưng không thấy nhiệm vụ nào giao cho Trung tâm trong văn bản. Anh/chị thử dán nội dung chính vào ô trên, hoặc tải bản PDF của công văn.',true);
+    clearInterval(aiTimer);AIS=null;REV=it;toast('AI đã tách được '+it.length+' việc');render()})
+   .catch(e=>{if(expired(e))return logout(e.message);done('Chưa đọc được: '+String(e.message||'lỗi không rõ').replace(/[.\s]*$/,'.')+' Nếu lỗi lặp lại, chụp màn hình dòng này gửi hỗ trợ.',true)});return}
  if(a==='giaoall'){const it=REV.filter(r=>r.on);if(!it.length)return toast('Chưa chọn việc nào');const bad=it.find(r=>!r.title||!r.to||!r.due);if(bad)return toast('Việc "'+(bad.title||'(chưa có tên)')+'" còn thiếu người làm hoặc hạn',5000);
   REV=null;mode=null;return act('addmany',{items:it.map(({on,...r})=>r)},'Đã giao '+it.length+' việc và gửi email')}
  if(a==='savekey'){const k=$('#gk').value.trim();if(!k)return toast('Hãy dán khóa');return act('setkey',{key:k},'Đã lưu khóa Gemini')}
