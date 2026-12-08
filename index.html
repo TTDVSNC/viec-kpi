@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <script src="config.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
-<script>window.APP_VER='20261207-230332';addEventListener('load',()=>{const chk=()=>fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APP_VER='([0-9-]+)'/);if(m&&m[1]!==APP_VER&&!document.getElementById('upd')){const b=document.createElement('button');b.id='upd';b.textContent='Có bản cập nhật mới – bấm để tải lại';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:99;background:#f2b705;color:#1d1a18;border:0;border-radius:99px;padding:12px 20px;font:600 16px system-ui;box-shadow:0 4px 16px rgba(0,0,0,.25)';b.onclick=()=>location.reload();document.body.appendChild(b)}}).catch(()=>{});chk();setInterval(chk,15*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})</script>
+<script>window.APP_VER='20261208-005009';addEventListener('load',()=>{const chk=()=>fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APP_VER='([0-9-]+)'/);if(m&&m[1]!==APP_VER&&!document.getElementById('upd')){const b=document.createElement('button');b.id='upd';b.textContent='Có bản cập nhật mới – bấm để tải lại';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:99;background:#f2b705;color:#1d1a18;border:0;border-radius:99px;padding:12px 20px;font:600 16px system-ui;box-shadow:0 4px 16px rgba(0,0,0,.25)';b.onclick=()=>location.reload();document.body.appendChild(b)}}).catch(()=>{});chk();setInterval(chk,15*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -166,8 +166,10 @@ function giaoPanel(){
  <label class="wide meta"><span><input type="checkbox" name="luu" style="min-height:auto"> Lưu làm mẫu việc hay dùng</span></label>
  <div class="wide"><button class="btn p">Giao việc</button> <button class="btn" type="button" data-a="delmau" hidden id="dm">Xóa mẫu đang chọn</button></div></form>`;
  if(mode==='ai')h+=`<div class="panel">${S.aiOn?'':'<p class="late">Chưa có khóa Gemini. Vào thẻ Nhân sự → Cài đặt AI để nhập khóa.</p>'}
- <p class="note">Tải lên công văn (PDF hoặc ảnh chụp). AI sẽ đọc và tách thành các việc, gợi ý người làm, hạn, trọng số và minh chứng. Anh/chị xem lại, sửa rồi mới giao.</p>
- <input type="file" id="cv" accept="application/pdf,image/*"> <button class="btn p" data-a="airead">Đọc công văn</button></div>`;
+ <p class="note">Tải lên công văn: PDF, ảnh chụp, Word (.doc, .docx), Excel (.xls, .xlsx), PowerPoint hoặc .txt (chọn được nhiều tệp), và/hoặc dán nội dung vào ô bên dưới. AI sẽ đọc và tách thành các việc, gợi ý người làm, hạn, trọng số và minh chứng. Anh/chị xem lại, sửa rồi mới giao.</p>
+ <input type="file" id="cv" multiple accept=".pdf,image/*,.doc,.docx,.rtf,.odt,.xls,.xlsx,.ods,.ppt,.pptx,.odp,.txt,.csv,.md,.htm,.html">
+ <textarea id="cvt" rows="5" style="width:100%;margin-top:10px" placeholder="Hoặc dán nội dung công văn, tin nhắn Zalo, email chỉ đạo... vào đây"></textarea>
+ <p><button class="btn p" data-a="airead">Đọc công văn</button></p></div>`;
  if(mode==='bulk')h+=`<div class="panel"><p class="note">Dán bảng từ Excel hoặc Word, mỗi dòng một việc, các cột theo thứ tự: <b>Tên việc | Người làm | Hạn (ngày/tháng/năm) | Trọng số | Yêu cầu</b>. Chỉ cột Tên việc là bắt buộc.</p>
  <textarea id="bulk" rows="8" style="width:100%" placeholder="Treo băng rôn Tết	Nguyễn Tiến Dũng	20/12/2026	1	Ảnh chụp tại hiện trường"></textarea><p><button class="btn p" data-a="bulkread">Đọc bảng</button></p></div>`;
  if(mode==='dk'){const L=S.dinhky||[];
@@ -316,8 +318,11 @@ app.addEventListener('click',e=>{
  if(a==='dkdel')return act('dkdel',{id:b.dataset.id},'Đã xóa việc định kỳ');
  if(a==='bulkread'){const rows=$('#bulk').value.split(/\r?\n/).map(l=>l.split('\t')).filter(c=>c[0]&&c[0].trim());if(!rows.length)return toast('Chưa dán dòng nào');
   REV=rows.map(c=>fixItem({title:c[0],to:c[1],due:c[2],w:c[3],req:c[4]}));return render()}
- if(a==='airead'){const f=$('#cv').files[0];if(!f)return toast('Hãy chọn file công văn');if(f.size>15*1024*1024)return toast('File tối đa 15 MB');
-  toast('AI đang đọc công văn, chờ khoảng 10–30 giây...',90000);const r=new FileReader();r.onload=()=>call('api',AUTH,'ai',{file:{name:f.name,mime:f.type||'application/pdf',data:String(r.result).split(',')[1]}}).then(st=>{sync(st);const it=(st.ai||[]).map(fixItem);if(!it.length){toast('AI không tìm thấy việc nào trong công văn',5000);return render()}REV=it;toast('AI đã tách được '+it.length+' việc');render()}).catch(e=>{toast(e.message,8000);if(expired(e))logout(e.message)});r.readAsDataURL(f);return}
+ if(a==='airead'){const fs=[...$('#cv').files],tx=$('#cvt').value.trim();if(!fs.length&&!tx)return toast('Hãy chọn tệp hoặc dán nội dung công văn');
+  if(fs.reduce((a,f)=>a+f.size,0)>20*1024*1024)return toast('Tổng dung lượng tối đa 20 MB',4000);
+  toast('AI đang đọc công văn, chờ khoảng 10–60 giây...',120000);
+  Promise.all(fs.map(f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok({name:f.name,mime:f.type||'',data:String(r.result).split(',')[1]});r.onerror=no;r.readAsDataURL(f)})))
+   .then(files=>call('api',AUTH,'ai',{file:{files,text:tx}})).then(st=>{sync(st);const it=(st.ai||[]).map(fixItem);if(!it.length){toast('AI không tìm thấy việc nào trong công văn',5000);return render()}REV=it;toast('AI đã tách được '+it.length+' việc');render()}).catch(e=>{toast(e.message||'Lỗi đọc tệp',8000);if(expired(e))logout(e.message)});return}
  if(a==='giaoall'){const it=REV.filter(r=>r.on);if(!it.length)return toast('Chưa chọn việc nào');const bad=it.find(r=>!r.title||!r.to||!r.due);if(bad)return toast('Việc "'+(bad.title||'(chưa có tên)')+'" còn thiếu người làm hoặc hạn',5000);
   REV=null;mode=null;return act('addmany',{items:it.map(({on,...r})=>r)},'Đã giao '+it.length+' việc và gửi email')}
  if(a==='savekey'){const k=$('#gk').value.trim();if(!k)return toast('Hãy dán khóa');return act('setkey',{key:k},'Đã lưu khóa Gemini')}
