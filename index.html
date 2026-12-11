@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <script src="config.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
-<script>window.APP_VER='20261209-074157';addEventListener('load',()=>{const chk=()=>fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APP_VER='([0-9-]+)'/);if(m&&m[1]!==APP_VER&&!document.getElementById('upd')){const b=document.createElement('button');b.id='upd';b.textContent='Có bản cập nhật mới – bấm để tải lại';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:99;background:#f2b705;color:#1d1a18;border:0;border-radius:99px;padding:12px 20px;font:600 16px system-ui;box-shadow:0 4px 16px rgba(0,0,0,.25)';b.onclick=()=>location.reload();document.body.appendChild(b)}}).catch(()=>{});chk();setInterval(chk,15*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})</script>
+<script>window.APP_VER='20261210-102639';addEventListener('load',()=>{const chk=()=>fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APP_VER='([0-9-]+)'/);if(m&&m[1]!==APP_VER&&!document.getElementById('upd')){const b=document.createElement('button');b.id='upd';b.textContent='Có bản cập nhật mới – bấm để tải lại';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:99;background:#f2b705;color:#1d1a18;border:0;border-radius:99px;padding:12px 20px;font:600 16px system-ui;box-shadow:0 4px 16px rgba(0,0,0,.25)';b.onclick=()=>location.reload();document.body.appendChild(b)}}).catch(()=>{});chk();setInterval(chk,15*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -369,7 +369,7 @@ app.addEventListener('change',e=>{
  if(i.dataset.g&&sel){const mx=+i.max,v=Math.max(0,Math.min(mx,+i.value||0)),L=isGD()?'gen':'prop';return act('score',{ky:KY,nguoi:sel,loai:L,data:{...(S[L][sel]||{}),[i.dataset.g]:v}})}
  if(i.dataset.m&&sel){const k=i.dataset.m,v=k==='unit'?Math.max(0,Math.min(100,+i.value||0))/100:+i.value;return act('score',{ky:KY,nguoi:sel,loai:'mgr',data:{...(S.mgr[sel]||{unit:1,org:8,team:7}),[k]:v}})}});
 /* ================= HỌP CƠ QUAN & ĐIỂM DANH ================= */
-let HV='lich',HID=null,HW=0,HEDIT=null,HTRUNG=null,HQR=null,HAI=null,HBB=null,HPEND=null;
+let HFTEP=null,HV='lich',HID=null,HW=0,HEDIT=null,HTRUNG=null,HQR=null,HAI=null,HBB=null,HPEND=null;
 const isQL=()=>isGD()||isPGD();
 const hops=()=>S.hop||[];
 const hopBy=id=>hops().find(h=>h.id===id);
@@ -404,7 +404,7 @@ function vHopLich(){const ds=tuan(HW),L=hops().filter(h=>h.start.slice(0,10)>=ds
  ${sap?`<div class="panel"><b>Cuộc họp sắp tới của bạn:</b> ${esc(sap.title)} – ${esc(sap.start.slice(11))} ${thu(sap.start.slice(0,10))} ${dmyF(sap.start.slice(0,10))}, ${esc(sap.room)} <button class="btn p" data-h="xem" data-id="${sap.id}">Mở</button></div>`:''}
  ${ds.map(d=>{const x=L.filter(h=>h.start.slice(0,10)===d);return`<h3 style="margin:18px 0 0;${d===TODAY?'color:var(--redt)':''}">${thu(d)} ${dmyF(d)}${d===TODAY?' (hôm nay)':''}</h3>${x.length?x.map(theHop).join(''):'<p class="note">Không có cuộc họp.</p>'}`}).join('')}
  <p class="note">Ô đỏ "Trùng lịch" nghĩa là hai cuộc họp cùng phòng hoặc có cùng người dự trong cùng khung giờ.</p>`}
-function vHopForm(h){const v=h||{title:'',start:add(1)+' 08:00',end:'09:30',room:'Phòng họp Trung tâm',host:me,tp:AS().map(s=>s.id),nd:'',docs:'',lap:'',tk:''};
+function vHopForm(h){const v=h||{title:'',start:add(1)+' 08:00',end:'09:30',room:'Phòng họp Trung tâm',host:me,tp:AS().filter(s=>!/^\s*\(/.test(s.name)).map(s=>s.id),nd:'',docs:'',lap:'',tk:'',tf:[]};
  const rooms=[...new Set(hops().map(x=>x.room).filter(Boolean))];
  return`<form class="panel form" id="hf"><h2 class="wide">${h?'Sửa cuộc họp':'Tạo cuộc họp'}</h2>
  <label class="wide">Tên cuộc họp<input name="tieu_de" required value="${esc(v.title)}" placeholder="VD: Giao ban tuần, Họp triển khai nhiệm vụ tháng 12"></label>
@@ -415,13 +415,16 @@ function vHopForm(h){const v=h||{title:'',start:add(1)+' 08:00',end:'09:30',room
  <fieldset class="wide" style="border:1px solid var(--line);border-radius:8px"><legend>Thành phần dự họp <button type="button" class="btn" data-h="chonhet" style="min-height:32px;padding:2px 10px">Chọn tất cả</button></legend>
  <div class="chips" style="margin:4px 0">${AS().map(s=>`<label class="chip" style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="tp" value="${s.id}" ${v.tp.includes(s.id)?'checked':''} style="min-height:auto;width:20px;height:20px">${esc(s.name)}</label>`).join('')}</div></fieldset>
  <label class="wide">Nội dung, chương trình họp<textarea name="noi_dung" rows="4" placeholder="1. Đánh giá kết quả tuần&#10;2. Triển khai nhiệm vụ tuần tới">${esc(v.nd)}</textarea></label>
- <label class="wide">Tài liệu họp (dán đường dẫn Google Drive, mỗi dòng một tài liệu)<textarea name="tai_lieu" rows="2">${esc(v.docs)}</textarea></label>
+ <label class="wide">Đính kèm tài liệu họp, dự thảo (Word, PDF, Excel, ảnh... tối đa 15 MB mỗi tệp, chọn được nhiều tệp)<input type="file" id="hftep" multiple></label>
+ ${(v.tf||[]).filter(f=>f.loai==='duthao').length?`<p class="wide note" style="margin:0">Đã đính kèm: ${v.tf.filter(f=>f.loai==='duthao').map(f=>esc(f.name)).join(', ')}. Tệp chọn thêm sẽ được bổ sung.</p>`:''}
+ <label class="wide">Hoặc dán đường dẫn tài liệu (Google Drive...), mỗi dòng một đường dẫn<textarea name="tai_lieu" rows="2">${esc(v.docs)}</textarea></label>
  ${HTRUNG?`<div class="wide panel" style="background:var(--bg)"><p class="late" style="margin:0 0 8px">${esc(HTRUNG)}</p><button class="btn p" type="button" data-h="vanluu">Vẫn lưu</button> <button class="btn" type="button" data-h="botrung">Đổi giờ, phòng</button></div>`:''}
  <div class="wide"><button class="btn p">${h?'Lưu thay đổi':'Tạo và gửi giấy mời qua email'}</button> <button class="btn" type="button" data-h="tab" data-v="lich">Hủy</button></div>
  <p class="wide note">Khi lưu, app báo nếu trùng phòng hoặc trùng người với cuộc họp khác. Người dự họp nhận email mời, email nhắc trước 1 ngày và trước 30 phút.</p></form>`}
-function hopForm(force){const f=$('#hf'),F=new FormData(f),d=Object.fromEntries(F);d.tp=F.getAll('tp');d.id=HEDIT||'';if(force)d.force=1;
+async function hopForm(force){const f=$('#hf'),F=new FormData(f),d=Object.fromEntries(F);delete d[''];d.tp=F.getAll('tp');d.id=HEDIT||'';if(force)d.force=1;
  if(!d.tp.length)return toast('Chọn ít nhất một người dự họp');
- toast('Đang lưu...',20000);call('api',AUTH,'hopsave',d).then(st=>{sync(st);HTRUNG=null;HEDIT=null;HV='lich';HID=st.hopId;toast(d.id?'Đã lưu':'Đã tạo cuộc họp và gửi email mời',4000);render()})
+ const inp=$('#hftep');HFTEP=inp?.files?.length?inp.files:HFTEP;try{d.files=await tepChon({files:HFTEP||[]})}catch(x){return toast(x.message,5000)}
+ toast(d.files.length?'Đang lưu và tải '+d.files.length+' tệp lên...':'Đang lưu...',90000);call('api',AUTH,'hopsave',d).then(st=>{sync(st);HTRUNG=null;HFTEP=null;HEDIT=null;HV='lich';HID=st.hopId;toast(d.id?'Đã lưu':'Đã tạo cuộc họp và gửi email mời',4000);render()})
   .catch(e=>{if(expired(e))return logout(e.message);if(/TRÙNG LỊCH/.test(e.message)){HTRUNG=e.message;toast('');const keep=Object.fromEntries(new FormData($('#hf')));render();hopFill(keep,d.tp)}else toast(e.message,5000)})}
 function hopFill(keep,tp){const f=$('#hf');if(!f)return;Object.entries(keep).forEach(([k,v])=>{if(k!=='tp'&&f.elements[k])f.elements[k].value=v});f.querySelectorAll('[name=tp]').forEach(c=>c.checked=tp.includes(c.value))}
 function trangTk(t){if(!t)return'<span class="badge mutc">Chưa giao</span>';if(t.status==='done')return'<span class="badge okc">Đã xong</span>';if(t.status==='submitted')return'<span class="badge warn">Chờ duyệt</span>';return days(t.due)<0?'<span class="badge late">Quá hạn</span>':'<span class="badge warn">Đang làm</span>'}
@@ -550,10 +553,10 @@ function hopAct(a,d,msg,then){toast('Đang lưu...',20000);return call('api',AUT
 function bbDoc(){if(!HBB)return;HBB.bb=$('#hbb')?.value??HBB.bb;document.querySelectorAll('[data-kl]').forEach(i=>{HBB.kl[+i.dataset.kl][i.dataset.k]=i.value})}
 const klGui=()=>HBB.kl.filter(k=>k.text&&k.text.trim()).map(k=>({text:k.text.trim(),to:k.to||'',due:k.due||''}));
 app.addEventListener('click',async e=>{const b=e.target.closest('[data-h]');if(!b)return;e.preventDefault();const a=b.dataset.h,id=b.dataset.id,h=hopBy(id);
- if(a==='tab'){HV=b.dataset.v;HID=null;HEDIT=null;HTRUNG=null;HBB=null;return render()}
+ if(a==='tab'){HV=b.dataset.v;HFTEP=null;HID=null;HEDIT=null;HTRUNG=null;HBB=null;return render()}
  if(a==='tuan'){HW=+b.dataset.v?HW+(+b.dataset.v):0;return render()}
  if(a==='xem'){HID=id;HBB=null;HAI=null;render();return scrollTo(0,0)}
- if(a==='sua'){HEDIT=id;HID=null;HV='tao';return render()}
+ if(a==='sua'){HFTEP=null;HEDIT=id;HID=null;HV='tao';return render()}
  if(a==='chonhet'){document.querySelectorAll('#hf [name=tp]').forEach(c=>c.checked=true);return}
  if(a==='vanluu')return hopForm(true);
  if(a==='botrung'){HTRUNG=null;b.closest('.panel').remove();return}
